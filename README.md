@@ -104,7 +104,7 @@ kubectl apply -n argocd -f gitops/bootstrap/root-app.yaml
 Then:
 
 - Set `image.repository` in `charts/sample-app/values.yaml` to the `ecr_repository_urls` output.
-- Add the `github_actions_role_arn` output as the repo secret `AWS_ROLE_ARN`.
+- Add the `github_actions_role_arn` output as the repo secret `AWS_ROLE_ARN`, and set the repo variable `AWS_ROLE_CONFIGURED=true`. Until then, CI runs the tests and skips the build and push to ECR.
 - Set the Fluent Bit IRSA role ARN in `gitops/platform/fluent-bit.yaml`.
 
 **Tear down**

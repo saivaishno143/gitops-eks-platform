@@ -34,7 +34,8 @@ jobs:
 
   build-push:
     needs: test
-    if: github.event_name == 'push'
+    # needs AWS: set repo variable AWS_ROLE_CONFIGURED=true after `terraform apply` (see README)
+    if: github.event_name == 'push' && vars.AWS_ROLE_CONFIGURED == 'true'
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.meta.outputs.tag }}
