@@ -1,0 +1,24 @@
+name: helm-lint
+
+on:
+  pull_request:
+    paths: ["charts/**"]
+  push:
+    branches: [main]
+    paths: ["charts/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - name: lint every environment
+        run: |
+          for env in dev prod; do
+            helm lint charts/sample-app -f charts/sample-app/values.yaml -f charts/sample-app/values-$env.yaml
+            helm template test charts/sample-app -f charts/sample-app/values-$env.yaml > /dev/null
+          done

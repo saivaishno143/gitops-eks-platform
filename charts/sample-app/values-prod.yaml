@@ -1,0 +1,17 @@
+replicaCount: 3
+image:
+  tag: "0.1.0"
+env:
+  APP_ENV: prod
+resources:
+  requests:
+    cpu: 250m
+    memory: 256Mi
+  limits:
+    cpu: "1"
+    memory: 512Mi
+autoscaling:
+  minReplicas: 3
+  maxReplicas: 10
+podDisruptionBudget:
+  minAvailable: 2

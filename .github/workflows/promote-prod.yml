@@ -1,0 +1,35 @@
+# Manual promotion: copy a tested dev tag into values-prod.yaml through a pull request.
+# Prod in Argo CD has no auto-sync, so a reviewer merges the PR and then syncs.
+name: promote-to-prod
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Image tag already running in dev (e.g. 20261212-a1b2c3d)"
+        required: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate tag format
+        env:
+          TAG: ${{ inputs.tag }}
+        run: '[[ "$TAG" =~ ^[0-9]{8}-[0-9a-f]{7}$ ]] || { echo "bad tag: $TAG"; exit 1; }'
+      - name: Update prod values
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          sed -i -E "s/^(  tag: ).*/\1\"${TAG}\"/" charts/sample-app/values-prod.yaml
+      - uses: peter-evans/create-pull-request@v6
+        with:
+          branch: promote/prod-${{ inputs.tag }}
+          commit-message: "deploy(prod): sample-app ${{ inputs.tag }}"
+          title: "Promote sample-app ${{ inputs.tag }} to prod"
+          body: "Promotes the image tag currently running in dev. Merge, then sync `sample-app-prod` in Argo CD."

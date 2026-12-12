@@ -1,0 +1,80 @@
+# CI for the sample app: test -> build -> push to ECR -> bump the dev image tag in Git.
+# Argo CD sees the commit and rolls it out to the dev namespace (GitOps: Git is the source of truth).
+name: app-ci
+
+on:
+  push:
+    branches: [main]
+    paths: ["app/**", ".github/workflows/ci.yml"]
+  pull_request:
+    paths: ["app/**"]
+
+permissions:
+  contents: write   # commit the image-tag bump
+  id-token: write   # OIDC -> AWS role, no stored AWS keys
+
+env:
+  AWS_REGION: ap-south-1
+  ECR_REPOSITORY: sample-app
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - run: pytest -q
+
+  build-push:
+    needs: test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: meta
+        run: echo "tag=$(date +%Y%m%d)-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: app
+          push: true
+          tags: ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ steps.meta.outputs.tag }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy-dev:
+    needs: build-push
+    runs-on: ubuntu-latest
+    concurrency: gitops-dev
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bump image tag in values-dev.yaml
+        env:
+          TAG: ${{ needs.build-push.outputs.tag }}
+        run: |
+          sed -i -E "s/^(  tag: ).*/\1\"${TAG}\"/" charts/sample-app/values-dev.yaml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "deploy(dev): sample-app ${TAG}"
+          git pull --rebase origin main
+          git push origin HEAD:main

@@ -1,0 +1,25 @@
+# App-of-apps: apply this once (kubectl apply -n argocd -f gitops/bootstrap/root-app.yaml).
+# Argo CD then manages every Application under gitops/apps and gitops/platform from Git.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/saivaishno143/gitops-eks-platform.git
+    targetRevision: main
+    path: gitops
+    directory:
+      recurse: true
+      include: "{apps/*.yaml,platform/*.yaml}"
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

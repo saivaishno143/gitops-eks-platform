@@ -1,0 +1,10 @@
+# Accepted Trivy findings. Each one has a reason; review them before going to real production.
+
+# EKS API endpoint is public so the cluster can be managed from a laptop without a VPN.
+# Mitigation: restrict endpoint_public_access_cidrs to your own IP / office range.
+AVD-AWS-0040
+AVD-AWS-0041
+
+# Public subnets auto-assign public IPs: they only host load balancers and NAT gateways,
+# worker nodes run in private subnets.
+AVD-AWS-0164

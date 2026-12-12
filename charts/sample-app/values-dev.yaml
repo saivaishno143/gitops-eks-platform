@@ -1,0 +1,10 @@
+replicaCount: 1
+image:
+  tag: "0.1.0"
+env:
+  APP_ENV: dev
+autoscaling:
+  minReplicas: 1
+  maxReplicas: 3
+podDisruptionBudget:
+  enabled: false

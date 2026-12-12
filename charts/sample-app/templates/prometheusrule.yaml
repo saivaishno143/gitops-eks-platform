@@ -1,0 +1,37 @@
+{{- if .Values.alerts.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ include "sample-app.fullname" . }}
+  labels:
+    {{- include "sample-app.labels" . | nindent 4 }}
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: {{ include "sample-app.fullname" . }}.rules
+      rules:
+        - alert: SampleAppHighErrorRate
+          expr: |
+            sum(rate(app_requests_total{status=~"5..", namespace="{{ .Release.Namespace }}"}[5m]))
+              / clamp_min(sum(rate(app_requests_total{namespace="{{ .Release.Namespace }}"}[5m])), 1e-9) > 0.05
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "More than 5% of requests are failing"
+        - alert: SampleAppHighLatencyP95
+          expr: |
+            histogram_quantile(0.95, sum by (le) (rate(app_request_seconds_bucket{namespace="{{ .Release.Namespace }}"}[5m]))) > 0.5
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "p95 latency above 500 ms"
+        - alert: SampleAppPodRestarting
+          expr: |
+            increase(kube_pod_container_status_restarts_total{namespace="{{ .Release.Namespace }}", container="app"}[15m]) > 3
+          labels:
+            severity: warning
+          annotations:
+            summary: "Pod {{`{{ $labels.pod }}`}} restarted more than 3 times in 15 minutes"
+{{- end }}

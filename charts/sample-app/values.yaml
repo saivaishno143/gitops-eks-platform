@@ -1,0 +1,45 @@
+# Defaults shared by every environment; values-<env>.yaml overrides them.
+replicaCount: 2
+
+image:
+  repository: 123456789012.dkr.ecr.ap-south-1.amazonaws.com/sample-app # replace with your ECR URL
+  tag: "0.1.0" # CI updates this per environment
+  pullPolicy: IfNotPresent
+
+env:
+  APP_ENV: dev
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8080
+
+ingress:
+  enabled: false
+  className: nginx
+  host: ""
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+serviceMonitor:
+  enabled: true # requires the Prometheus Operator CRDs (kube-prometheus-stack)
+  interval: 30s
+
+alerts:
+  enabled: true
